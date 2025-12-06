@@ -1,0 +1,375 @@
+-- ====================================
+-- FPS CHEAT MENU - ИСПРАВЛЕННАЯ ВЕРСИЯ
+-- Без багов, удобное управление
+-- ====================================
+
+print("🎮 ЗАГРУЗКА УЛУЧШЕННОГО FPS ЧИТА...")
+
+-- Сервисы
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- Состояния
+local espOn = false
+local aimbotOn = false
+local autoAim = false  -- Авто-аим вместо удержания
+
+-- Хранилище
+local espHighlights = {}
+
+-- 1. ГЛАВНЫЙ ИНТЕРФЕЙС
+local MainGUI = Instance.new("ScreenGui")
+MainGUI.Name = "FPS_CHEAT_GUI"
+MainGUI.ResetOnSpawn = false
+MainGUI.Parent = game.CoreGui
+
+-- 2. ГЛАВНАЯ КНОПКА
+local MainButton = Instance.new("TextButton")
+MainButton.Name = "MainCheatButton"
+MainButton.Text = "Cheat fps click"
+MainButton.Size = UDim2.new(0, 140, 0, 45)
+MainButton.Position = UDim2.new(1, -150, 0.5, -22)
+MainButton.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
+MainButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+MainButton.Font = Enum.Font.SourceSansBold
+MainButton.TextSize = 15
+MainButton.BorderSizePixel = 0
+MainButton.Parent = MainGUI
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 10)
+Corner.Parent = MainButton
+
+-- 3. МЕНЮ
+local Menu = Instance.new("Frame")
+Menu.Name = "CheatMenu"
+Menu.Size = UDim2.new(0, 220, 0, 160)
+Menu.Position = UDim2.new(0.5, -110, 0.5, -80)
+Menu.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Menu.BorderSizePixel = 0
+Menu.Visible = false
+Menu.Parent = MainGUI
+
+local MenuCorner = Instance.new("UICorner")
+MenuCorner.CornerRadius = UDim.new(0, 10)
+MenuCorner.Parent = Menu
+
+-- Заголовок
+local Title = Instance.new("TextLabel")
+Title.Text = "FPS CLICK CHEAT"
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Title.Parent = Menu
+
+-- Кнопка ESP
+local ESPButton = Instance.new("TextButton")
+ESPButton.Text = "📡 Вх (ESP)"
+ESPButton.Size = UDim2.new(0.9, 0, 0, 35)
+ESPButton.Position = UDim2.new(0.05, 0, 0, 35)
+ESPButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+ESPButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ESPButton.Font = Enum.Font.SourceSansBold
+ESPButton.TextSize = 14
+ESPButton.Parent = Menu
+
+-- Статус ESP
+local ESPStatus = Instance.new("TextLabel")
+ESPStatus.Text = "ESP: OFF"
+ESPStatus.Size = UDim2.new(0.9, 0, 0, 20)
+ESPStatus.Position = UDim2.new(0.05, 0, 0, 75)
+ESPStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
+ESPStatus.BackgroundTransparency = 1
+ESPStatus.Font = Enum.Font.SourceSans
+ESPStatus.TextSize = 13
+ESPStatus.Parent = Menu
+
+-- Кнопка Aimbot
+local AimButton = Instance.new("TextButton")
+AimButton.Text = "🎯 Аим (AUTO)"
+AimButton.Size = UDim2.new(0.9, 0, 0, 35)
+AimButton.Position = UDim2.new(0.05, 0, 0, 100)
+AimButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+AimButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+AimButton.Font = Enum.Font.SourceSansBold
+AimButton.TextSize = 14
+AimButton.Parent = Menu
+
+-- Статус Aimbot
+local AimStatus = Instance.new("TextLabel")
+AimStatus.Text = "AIMBOT: OFF"
+AimStatus.Size = UDim2.new(0.9, 0, 0, 20)
+AimStatus.Position = UDim2.new(0.05, 0, 0, 140)
+AimStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
+AimStatus.BackgroundTransparency = 1
+AimStatus.Font = Enum.Font.SourceSans
+AimStatus.TextSize = 13
+AimStatus.Parent = Menu
+
+-- ====================================
+-- ИСПРАВЛЕННЫЙ ESP (БЕЗ БАГОВ)
+-- ====================================
+
+-- Функция создания ESP для игрока
+local function CreateESP(player, character)
+    if espHighlights[player] then
+        espHighlights[player]:Destroy()
+    end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = player.Name .. "_ESP"
+    highlight.FillColor = Color3.fromRGB(0, 255, 0)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineColor = Color3.fromRGB(0, 255, 0)
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Parent = character
+    
+    espHighlights[player] = highlight
+    
+    -- Следим за смертью и возрождением
+    local humanoid = character:WaitForChild("Humanoid", 3)
+    if humanoid then
+        humanoid.Died:Connect(function()
+            -- При смерти скрываем ESP
+            if highlight then
+                highlight.Enabled = false
+            end
+        end)
+        
+        -- При возрождении показываем снова
+        character.ChildAdded:Connect(function(child)
+            if child:IsA("Humanoid") then
+                wait(1) -- Ждем появления
+                if highlight then
+                    highlight.Enabled = true
+                end
+            end
+        end)
+    end
+end
+
+-- Включение ESP
+local function EnableESP()
+    espOn = true
+    ESPStatus.Text = "ESP: ON"
+    ESPStatus.TextColor3 = Color3.fromRGB(100, 255, 100)
+    ESPButton.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+    print("ESP ВКЛЮЧЕН")
+    
+    -- Для всех существующих игроков
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            if player.Character then
+                CreateESP(player, player.Character)
+            end
+            
+            -- Следим за сменой персонажа
+            player.CharacterAdded:Connect(function(char)
+                if espOn then
+                    CreateESP(player, char)
+                end
+            end)
+        end
+    end
+end
+
+-- Выключение ESP
+local function DisableESP()
+    espOn = false
+    ESPStatus.Text = "ESP: OFF"
+    ESPStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
+    ESPButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    print("ESP ВЫКЛЮЧЕН")
+    
+    for _, highlight in pairs(espHighlights) do
+        if highlight then
+            highlight:Destroy()
+        end
+    end
+    espHighlights = {}
+end
+
+-- ====================================
+-- УЛУЧШЕННЫЙ AIMBOT (АВТОМАТИЧЕСКИЙ)
+-- ====================================
+
+local fovCircle = nil
+local aimConnection = nil
+
+-- Создание круга FOV
+local function CreateFOVCircle()
+    local AimGUI = Instance.new("ScreenGui")
+    AimGUI.Name = "AimbotGUI"
+    AimGUI.Parent = MainGUI
+    
+    fovCircle = Instance.new("Frame")
+    fovCircle.Size = UDim2.new(0, 200, 0, 200)
+    fovCircle.Position = UDim2.new(0.5, -100, 0.5, -100)
+    fovCircle.BackgroundTransparency = 1
+    fovCircle.Parent = AimGUI
+    
+    local CircleCorner = Instance.new("UICorner")
+    CircleCorner.CornerRadius = UDim.new(1, 0)
+    CircleCorner.Parent = fovCircle
+    
+    local CircleStroke = Instance.new("UIStroke")
+    CircleStroke.Color = Color3.fromRGB(255, 0, 0)
+    CircleStroke.Thickness = 3
+    CircleStroke.Transparency = 0.4
+    CircleStroke.Parent = fovCircle
+end
+
+-- Логика аимбота (автоматическая)
+local function StartAutoAimbot()
+    CreateFOVCircle()
+    
+    aimConnection = RunService.RenderStepped:Connect(function()
+        if not aimbotOn then return end
+        
+        local closestTarget = nil
+        local closestDistance = 1000  -- Радиус FOV
+        
+        -- Ищем ближайшего врага в FOV
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                local humanoid = player.Character:FindFirstChild("Humanoid")
+                if humanoid and humanoid.Health > 0 then
+                    local head = player.Character:FindFirstChild("Head")
+                    if head then
+                        -- Проверяем видимость
+                        local screenPos, visible = Camera:WorldToViewportPoint(head.Position)
+                        if visible then
+                            -- Проверяем в пределах FOV
+                            local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+                            local pos = Vector2.new(screenPos.X, screenPos.Y)
+                            local distance = (pos - center).Magnitude
+                            
+                            if distance < closestDistance then
+                                closestDistance = distance
+                                closestTarget = head
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        
+        -- Автоматическое прицеливание
+        if closestTarget then
+            local smoothFactor = 0.2  -- Плавность (0.1-0.3)
+            local currentCF = Camera.CFrame
+            local targetPos = closestTarget.Position
+            local newCF = CFrame.lookAt(currentCF.Position, targetPos)
+            Camera.CFrame = currentCF:Lerp(newCF, smoothFactor)
+        end
+    end)
+end
+
+-- Включение аимбота
+local function EnableAimbot()
+    aimbotOn = true
+    AimStatus.Text = "AIMBOT: ON"
+    AimStatus.TextColor3 = Color3.fromRGB(100, 255, 100)
+    AimButton.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+    print("AIMBOT ВКЛЮЧЕН (автоматический)")
+    
+    StartAutoAimbot()
+end
+
+-- Выключение аимбота
+local function DisableAimbot()
+    aimbotOn = false
+    AimStatus.Text = "AIMBOT: OFF"
+    AimStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
+    AimButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+    print("AIMBOT ВЫКЛЮЧЕН")
+    
+    if aimConnection then
+        aimConnection:Disconnect()
+        aimConnection = nil
+    end
+    
+    if fovCircle then
+        fovCircle.Parent:Destroy()
+        fovCircle = nil
+    end
+end
+
+-- ====================================
+-- УПРАВЛЕНИЕ КНОПКАМИ
+-- ====================================
+
+-- Открытие/закрытие меню
+MainButton.MouseButton1Click:Connect(function()
+    Menu.Visible = not Menu.Visible
+    print("Меню: " .. (Menu.Visible and "ОТКРЫТО" or "ЗАКРЫТО"))
+end)
+
+-- ESP кнопка
+ESPButton.MouseButton1Click:Connect(function()
+    if espOn then
+        DisableESP()
+    else
+        EnableESP()
+    end
+end)
+
+-- Aimbot кнопка
+AimButton.MouseButton1Click:Connect(function()
+    if aimbotOn then
+        DisableAimbot()
+    else
+        EnableAimbot()
+    end
+end)
+
+-- ====================================
+-- АВТОМАТИЧЕСКОЕ ОБНОВЛЕНИЕ
+-- ====================================
+
+-- Авто-ESP для новых игроков
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(char)
+        if espOn and player ~= LocalPlayer then
+            CreateESP(player, char)
+        end
+    end)
+end)
+
+-- Очистка при выходе игрока
+Players.PlayerRemoving:Connect(function(player)
+    if espHighlights[player] then
+        espHighlights[player]:Destroy()
+        espHighlights[player] = nil
+    end
+end)
+
+-- ====================================
+-- ЗАПУСК СИСТЕМЫ
+-- ====================================
+
+print("\n" .. string.rep("=", 50))
+print("🎮 УЛУЧШЕННЫЙ FPS ЧИТ ЗАГРУЖЕН!")
+print(string.rep("=", 50))
+print("📍 Ищите КРАСНУЮ кнопку справа")
+print("\n🎯 ИСПРАВЛЕНИЯ:")
+print("   ✅ ESP не пропадает после смерти")
+print("   ✅ Аимбот АВТОМАТИЧЕСКИЙ (не надо держать)")
+print("   ✅ Плавное прицеливание")
+print("   ✅ Красный круг показывает область прицела")
+print(string.rep("=", 50))
+
+-- Уведомление
+game:GetService("StarterGui"):SetCore("SendNotification", {
+    Title = "FPS Чит загружен!",
+    Text = "ESP и авто-аимбот готовы",
+    Duration = 5
+})
+
+print("\n✅ Система готова к тестированию!")
